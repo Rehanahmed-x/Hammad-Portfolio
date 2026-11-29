@@ -390,43 +390,74 @@
   }
 
   /* ==========================================================================
-     9. CONSULTATION FORM & TOAST NOTIFICATION
+     9. CONSULTATION FORM & TOAST NOTIFICATION (Web3Forms Email Delivery)
      ========================================================================== */
   const contactForm = document.getElementById('consultation-form');
   const toast = document.getElementById('toast-notice');
 
-  function showToast(message) {
+  function showToast(message, isError = false) {
     if (!toast) return;
+    const iconColor = isError ? '#ff4d6d' : '#00f5a0';
+    const iconPath = isError
+      ? '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>'
+      : '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline>';
     toast.innerHTML = `
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00f5a0" stroke-width="2.5">
-        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${iconColor}" stroke-width="2.5">
+        ${iconPath}
       </svg>
       <span>${message}</span>
     `;
     toast.classList.add('show');
-    sound.successChord();
+    if (!isError) sound.successChord();
 
     setTimeout(() => {
       toast.classList.remove('show');
-    }, 4500);
+    }, 5000);
   }
 
   if (contactForm) {
-    contactForm.addEventListener('submit', (e) => {
+    contactForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const submitBtn = contactForm.querySelector('button[type="submit"]');
-      const originalText = submitBtn.innerHTML;
+      const originalHTML = submitBtn.innerHTML;
 
-      submitBtn.innerHTML = `<span>Transmitting to Greekvex AI Core...</span>`;
+      // Collect selected services for the email
+      const selectedServices = [...contactForm.querySelectorAll('input[name="services"]:checked')]
+        .map(cb => cb.value).join(', ') || 'None selected';
+
+      // Build FormData from the form
+      const formData = new FormData(contactForm);
+      formData.set('services_selected', selectedServices);
+
+      // Show loading state
+      submitBtn.innerHTML = `<span>Transmitting to Greekvex AI Core...</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="animation:spin 1s linear infinite">
+          <circle cx="12" cy="12" r="10" stroke-opacity="0.3"/>
+          <path d="M12 2a10 10 0 0 1 10 10"/>
+        </svg>`;
       submitBtn.disabled = true;
 
-      setTimeout(() => {
-        submitBtn.innerHTML = originalText;
+      try {
+        const response = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          contactForm.reset();
+          showToast('✅ Inquiry Received! Greekvex will reply within 12 hours.');
+        } else {
+          throw new Error(data.message || 'Submission failed');
+        }
+      } catch (err) {
+        console.error('Form submission error:', err);
+        showToast('⚠️ Transmission failed. Please email greekvex@gmail.com directly.', true);
+      } finally {
+        submitBtn.innerHTML = originalHTML;
         submitBtn.disabled = false;
-        contactForm.reset();
-        showToast('Inquiry Transmitted! Greekvex will review and reply within 12 hours.');
-      }, 1200);
+      }
     });
   }
 

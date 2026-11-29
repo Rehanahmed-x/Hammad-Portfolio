@@ -112,7 +112,8 @@
       depth: true
     });
     renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth <= 768 ? 1.5 : 2));
+    renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
     container.appendChild(renderer.domElement);
@@ -394,8 +395,11 @@
      2. AMBIENT DEEP SPACE SYNAPSE CANVAS (Delta-Time Normalized)
      ========================================================================== */
   const bgCanvas = document.getElementById('webgl-bg-canvas');
-  if (bgCanvas) {
+  // Run secondary WebGL starfield only on desktop/tablet to prevent mobile GPU context loss & white flashes
+  if (bgCanvas && window.innerWidth > 768) {
     initSubtleBg(bgCanvas);
+  } else if (bgCanvas) {
+    bgCanvas.style.display = 'none';
   }
 
   function initSubtleBg(canvas) {
