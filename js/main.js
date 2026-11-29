@@ -453,7 +453,7 @@
         }
       } catch (err) {
         console.error('Form submission error:', err);
-        showToast('⚠️ Transmission failed. Please email greekvex@gmail.com directly.', true);
+        showToast('⚠️ Transmission failed. Please email greekvex.ai@gmail.com directly.', true);
       } finally {
         submitBtn.innerHTML = originalHTML;
         submitBtn.disabled = false;
