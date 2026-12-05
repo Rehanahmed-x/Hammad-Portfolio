@@ -352,42 +352,12 @@
   }
 
   /* ==========================================================================
-     8. CUSTOM INTERACTIVE CURSOR (Desktop)
+     8. CUSTOM INTERACTIVE CURSOR (Disabled for optimal performance)
      ========================================================================== */
   const cursorFollower = document.querySelector('.custom-cursor');
   const cursorDot = document.querySelector('.custom-cursor-dot');
-
-  if (cursorFollower && cursorDot && window.innerWidth > 992) {
-    let mouseX = window.innerWidth / 2;
-    let mouseY = window.innerHeight / 2;
-    let followerX = mouseX;
-    let followerY = mouseY;
-
-    window.addEventListener('mousemove', (e) => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
-
-      cursorDot.style.left = `${mouseX}px`;
-      cursorDot.style.top = `${mouseY}px`;
-    });
-
-    function renderCursor() {
-      followerX += (mouseX - followerX) * 0.18;
-      followerY += (mouseY - followerY) * 0.18;
-
-      cursorFollower.style.left = `${followerX}px`;
-      cursorFollower.style.top = `${followerY}px`;
-
-      requestAnimationFrame(renderCursor);
-    }
-    renderCursor();
-
-    const hoverables = document.querySelectorAll('button, a, input, textarea, select, .service-3d-card, .bento-card, .project-card, .case-card, .scenario-btn, .scenario-pill-btn');
-    hoverables.forEach((el) => {
-      el.addEventListener('mouseenter', () => cursorFollower.classList.add('hovering'));
-      el.addEventListener('mouseleave', () => cursorFollower.classList.remove('hovering'));
-    });
-  }
+  if (cursorFollower) cursorFollower.style.display = 'none';
+  if (cursorDot) cursorDot.style.display = 'none';
 
   /* ==========================================================================
      9. CONSULTATION FORM & TOAST NOTIFICATION (Web3Forms Email Delivery)

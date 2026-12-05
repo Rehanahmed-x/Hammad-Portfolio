@@ -395,17 +395,15 @@
      2. AMBIENT DEEP SPACE SYNAPSE CANVAS (Delta-Time Normalized)
      ========================================================================== */
   const bgCanvas = document.getElementById('webgl-bg-canvas');
-  // Run secondary WebGL starfield only on desktop/tablet to prevent mobile GPU context loss & white flashes
-  if (bgCanvas && window.innerWidth > 768) {
+  if (bgCanvas) {
     initSubtleBg(bgCanvas);
-  } else if (bgCanvas) {
-    bgCanvas.style.display = 'none';
   }
 
   function initSubtleBg(canvas) {
+    const isMobile = window.innerWidth <= 768;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 1500);
-    camera.position.z = 400;
+    camera.position.z = 420;
 
     const renderer = new THREE.WebGLRenderer({
       canvas: canvas,
@@ -415,28 +413,62 @@
     });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setClearColor(0x000000, 0);
 
-    const starCount = 180;
-    const starGeo = new THREE.BufferGeometry();
-    const starPos = new Float32Array(starCount * 3);
+    const meshGroup = new THREE.Group();
+    scene.add(meshGroup);
 
-    for (let i = 0; i < starCount * 3; i += 3) {
-      starPos[i] = (Math.random() - 0.5) * 800;
-      starPos[i + 1] = (Math.random() - 0.5) * 600;
-      starPos[i + 2] = (Math.random() - 0.5) * 400;
+    const nodeCount = isMobile ? 55 : 110;
+    const nodePositions = new Float32Array(nodeCount * 3);
+
+    for (let i = 0; i < nodeCount * 3; i += 3) {
+      nodePositions[i] = (Math.random() - 0.5) * 900;
+      nodePositions[i + 1] = (Math.random() - 0.5) * 580;
+      nodePositions[i + 2] = (Math.random() - 0.5) * 320;
     }
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(nodePositions, 3));
 
     const starMat = new THREE.PointsMaterial({
-      color: 0x38bdf8,
-      size: 2.2,
+      color: 0x7dd3fc,
+      size: isMobile ? 3.2 : 3.6,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.55,
       blending: THREE.AdditiveBlending
     });
 
     const starField = new THREE.Points(starGeo, starMat);
-    scene.add(starField);
+    meshGroup.add(starField);
+
+    // Connect nearby nodes with thin constellation lines (matching neural mesh aesthetic)
+    const lineCoords = [];
+    const maxDist = isMobile ? 145 : 155;
+    for (let i = 0; i < nodeCount; i++) {
+      for (let j = i + 1; j < nodeCount; j++) {
+        const dx = nodePositions[i * 3] - nodePositions[j * 3];
+        const dy = nodePositions[i * 3 + 1] - nodePositions[j * 3 + 1];
+        const dz = nodePositions[i * 3 + 2] - nodePositions[j * 3 + 2];
+        const distSq = dx * dx + dy * dy + dz * dz;
+        if (distSq < maxDist * maxDist) {
+          lineCoords.push(
+            nodePositions[i * 3], nodePositions[i * 3 + 1], nodePositions[i * 3 + 2],
+            nodePositions[j * 3], nodePositions[j * 3 + 1], nodePositions[j * 3 + 2]
+          );
+        }
+      }
+    }
+
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(lineCoords, 3));
+    const lineMat = new THREE.LineBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.16,
+      blending: THREE.AdditiveBlending
+    });
+    const lineMesh = new THREE.LineSegments(lineGeo, lineMat);
+    meshGroup.add(lineMesh);
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -450,7 +482,8 @@
       requestAnimationFrame(loopBg);
       const bgDelta = Math.min(bgClock.getDelta(), 0.1);
       const bgScale = bgDelta * 60;
-      starField.rotation.y += 0.0003 * bgScale;
+      meshGroup.rotation.y += 0.00035 * bgScale;
+      meshGroup.rotation.x += 0.00012 * bgScale;
       renderer.render(scene, camera);
     }
     loopBg();
